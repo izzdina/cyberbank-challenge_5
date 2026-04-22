@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>CyberBank SOC - Enterprise Risk Platform</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: #070b14;
+    color: white;
+}
+
+/* MATRIX */
+canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 0;
+}
+
+/* LAYOUT */
+.container {
+    position: relative;
+    z-index: 2;
+    max-width: 950px;
+    margin: auto;
+    padding: 20px;
+}
+
+/* CARD */
+.card {
+    background: rgba(20, 28, 45, 0.95);
+    padding: 25px;
+    border-radius: 14px;
+    margin-top: 40px;
+    text-align: center;
+}
+
+/* BUTTON */
+button {
+    padding: 10px 14px;
+    margin: 8px;
+    border: none;
+    border-radius: 8px;
+    background: #0ea5e9;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #0284c7;
+}
+
+/* PROGRESS */
+.progress {
+    height: 16px;
+    background: #1f2a44;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 15px;
+}
+
+.bar {
+    height: 100%;
+    width: 0%;
+    transition: 0.5s;
+}
+
+/* TEXT */
+.small {
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.6;
+}
+
+/* BADGE */
+.badge {
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 10px;
+    display: inline-block;
+    background: #111827;
+    font-weight: bold;
+}
+
+/* GRID DASHBOARD */
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.box {
+    background: #0f172a;
+    padding: 15px;
+    border-radius: 10px;
+}
+
+/* TITLE */
+h2 {
+    color: #38bdf8;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="container">
+
+<!-- INTRO BANQUE -->
+<div class="card" id="intro">
+
+    <h2>🏦 CyberBank Enterprise Security Platform</h2>
+
+    <p class="small">
+        Ce système est un prototype inspiré des outils utilisés dans les centres de cybersécurité bancaires (SOC).
+    </p>
+
+    <p class="small">
+        Il permet d’évaluer le niveau de risque d’un utilisateur selon plusieurs dimensions :
+    </p>
+
+    <div class="small">
+        ✔ Sécurité des mots de passe<br>
+        ✔ Résistance au phishing<br>
+        ✔ Sécurité des appareils<br>
+        ✔ Sécurité réseau et navigation
+    </div>
+
+    <p class="small">
+        Chaque réponse contribue à un score global et à un profil de risque utilisé pour la classification.
+    </p>
+
+    <button onclick="start()">Lancer l’évaluation</button>
+
+</div>
+
+<!-- QUIZ -->
+<div class="card" id="quiz" style="display:none;">
+
+    <h2>🧠 Risk Assessment in Progress</h2>
+
+    <div id="question">---</div>
+
+    <div id="buttons"></div>
+
+    <div class="progress">
+        <div class="bar" id="bar"></div>
+    </div>
+
+    <div id="result"></div>
+    <div id="badge"></div>
+
+    <canvas id="radar" width="300" height="300"></canvas>
+
+</div>
+
+</div>
+
+<script>
+
+/* MATRIX */
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let letters = "01CYBERBANKSECURITYRISK".split("");
+let font = 14;
+let cols = canvas.width / font;
+let drops = Array(Math.floor(cols)).fill(1);
+
+function draw(){
+    ctx.fillStyle="rgba(0,0,0,0.05)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle="#38bdf8";
+    ctx.font=font+"px monospace";
+
+    for(let i=0;i<drops.length;i++){
+        let t=letters[Math.floor(Math.random()*letters.length)];
+        ctx.fillText(t,i*font,drops[i]*font);
+
+        if(drops[i]*font>canvas.height && Math.random()>0.975)
+            drops[i]=0;
+
+        drops[i]++;
+    }
+}
+setInterval(draw,35);
+
+/* QUESTIONS + CATEGORIES */
+const questions = [
+{q:"Mots de passe uniques ?", c:"password"},
+{q:"Double authentification activée ?", c:"password"},
+{q:"Cliques-tu sur liens inconnus ?", c:"phishing"},
+{q:"Partage de mot de passe ?", c:"password"},
+{q:"Antivirus actif ?", c:"device"},
+{q:"Wi-Fi public pour banque ?", c:"network"},
+{q:"Système à jour ?", c:"device"},
+{q:"Reconnaissance phishing ?", c:"phishing"},
+{q:"Verrouillage appareil ?", c:"device"},
+{q:"Gestionnaire de mots de passe ?", c:"password"},
+{q:"Apps non officielles ?", c:"device"},
+{q:"Vérification sites web ?", c:"phishing"},
+{q:"Utilisation VPN ?", c:"network"},
+{q:"Partage de codes ?", c:"password"},
+{q:"Sauvegardes régulières ?", c:"device"},
+{q:"Permissions excessives apps ?", c:"device"},
+{q:"Surveillance bancaire ?", c:"network"},
+{q:"Mots de passe faibles ?", c:"password"},
+{q:"Biométrie activée ?", c:"device"},
+{q:"Téléchargements inconnus ?", c:"phishing"}
+];
+
+const answers = [
+true,true,false,false,true,false,true,true,true,true,
+false,true,true,false,true,false,true,false,true,false
+];
+
+let i=0;
+let score=0;
+
+let stats={
+password:0,
+phishing:0,
+device:0,
+network:0
+};
+
+/* START */
+function start(){
+    document.getElementById("intro").style.display="none";
+    document.getElementById("quiz").style.display="block";
+
+    i=0;
+    score=0;
+    stats={password:0,phishing:0,device:0,network:0};
+
+    next();
+}
+
+/* QUESTION */
+function next(){
+    if(i<questions.length){
+        document.getElementById("question").innerHTML=
+        "Q"+(i+1)+"/20 : "+questions[i].q;
+
+        document.getElementById("buttons").innerHTML=`
+        <button onclick="answer(true)">OUI</button>
+        <button onclick="answer(false)">NON</button>
+        `;
+    } else {
+        end();
+    }
+}
+
+/* ANSWER */
+function answer(v){
+    if(v===answers[i]){
+        score++;
+        stats[questions[i].c]++;
+    }
+    i++;
+    next();
+}
+
+/* RADAR */
+function drawRadar(){
+
+    const c=document.getElementById("radar");
+    const ctx=c.getContext("2d");
+
+    let center=150;
+    let max=5;
+
+    let values=Object.values(stats);
+
+    ctx.clearRect(0,0,300,300);
+
+    ctx.strokeStyle="#38bdf8";
+    ctx.beginPath();
+
+    for(let i=0;i<values.length;i++){
+        let angle=(i/values.length)*2*Math.PI;
+        let r=(values[i]/max)*100;
+
+        let x=center+Math.cos(angle)*r;
+        let y=center+Math.sin(angle)*r;
+
+        if(i==0) ctx.moveTo(x,y);
+        else ctx.lineTo(x,y);
+    }
+
+    ctx.closePath();
+    ctx.stroke();
+}
+
+/* END */
+function end(){
+
+    let percent=Math.round((score/20)*100);
+
+    document.getElementById("question").innerHTML=
+    "🧠 Risk Analysis Completed";
+
+    document.getElementById("buttons").innerHTML="";
+
+    document.getElementById("result").innerHTML=
+    "Score global : "+score+"/20 ("+percent+"%)";
+
+    let bar=document.getElementById("bar");
+    bar.style.width=percent+"%";
+
+    let status="", reco="";
+
+    if(percent<40){
+        bar.style.background="red";
+        status="⚠️ HIGH RISK USER";
+        reco="Renforcer mots de passe + activer MFA + éviter phishing.";
+    }
+    else if(percent<70){
+        bar.style.background="orange";
+        status="⚠️ MEDIUM RISK USER";
+        reco="Améliorer vigilance et sécurité des appareils.";
+    }
+    else{
+        bar.style.background="lime";
+        status="🛡️ SECURE USER";
+        reco="Excellent niveau de sécurité.";
+    }
+
+    document.getElementById("badge").innerHTML=
+    `<div class="badge">${status}</div>
+     <p class="small">${reco}</p>`;
+
+    drawRadar();
+}
+
+</script>
+
+</body>
+</html>
